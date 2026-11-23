@@ -1,13 +1,14 @@
 # Grizzly Music Studio - lesson tracker
 
 import csv
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 # CSV files live in the same folder as this script, no matter where it is run from
 FOLDER = Path(__file__).parent
 STUDENTS_FILE = FOLDER / "students.csv"
 LESSONS_FILE = FOLDER / "lessons.csv"
+WEEKLY_GOAL = 800
 
 
 # Reads students.csv into a dictionary; rates are converted from text to numbers
@@ -129,16 +130,87 @@ def add_student(students):
 # Records a completed or cancelled lesson; completed lessons are paid at the student's rate
 def record_lesson(students, lessons):
     name = input("Student name: ").strip().title()
+    if name == "":
+        print("Name cannot be blank.")
+        return
     if name not in students:
         print(f"{name} is not a student. Add them with option 2 first.")
         return
 
     date = get_date()
     status = get_option("Status (completed/cancelled): ", ["completed", "cancelled"])
-    paid = students[name]["rate"] if status == "completed" else 0.00
+    if status == "completed":
+        paid = students[name]["rate"]
+    else:
+        paid = 0.00
 
     lessons.append({"date": date, "student": name, "status": status, "paid": paid})
     print(f"Recorded {status} lesson for {name} on {date} (${paid:.2f}).")
+
+
+# Returns the Monday of the week a date falls in, as text like "2026-11-16"
+def week_start(date_text):
+    day = datetime.strptime(date_text, "%Y-%m-%d")
+    monday = day - timedelta(days=day.weekday())
+    return monday.strftime("%Y-%m-%d")
+
+
+# Adds up income for each instrument, using each student's instrument
+def income_by_instrument(students, lessons):
+    totals = {}
+    for lesson in lessons:
+        instrument = students.get(lesson["student"], {}).get("instrument", "unknown")
+        totals[instrument] = totals.get(instrument, 0) + lesson["paid"]
+    return totals
+
+
+# Adds up income for each week, sorted from earliest week to latest
+def income_by_week(lessons):
+    totals = {}
+    for lesson in lessons:
+        week = week_start(lesson["date"])
+        totals[week] = totals.get(week, 0) + lesson["paid"]
+    return dict(sorted(totals.items()))
+
+
+# Prints a summary of all lessons: income, cancellations, top instrument, and group totals
+def show_report(students, lessons):
+    if not lessons:
+        print("No lessons recorded yet. Use option 4 to record one.")
+        return
+
+    completed = 0
+    total_income = 0
+    for lesson in lessons:
+        if lesson["status"] == "completed":
+            completed += 1
+        total_income += lesson["paid"]
+
+    cancelled = len(lessons) - completed
+    cancel_rate = cancelled / len(lessons) * 100
+    average = total_income / completed if completed > 0 else 0
+
+    by_instrument = income_by_instrument(students, lessons)
+    by_week = income_by_week(lessons)
+    # max() with key= picks the instrument with the highest total
+    top_instrument = max(by_instrument, key=by_instrument.get)
+
+    print("\n--- Lesson Report ---")
+    print(f"Lessons recorded:       {len(lessons)}")
+    print(f"Completed / cancelled:  {completed} / {cancelled}")
+    print(f"Cancellation rate:      {cancel_rate:.1f}%")
+    print(f"Total income:           ${total_income:.2f}")
+    print(f"Average per lesson:     ${average:.2f}")
+    print(f"Top-earning instrument: {top_instrument} (${by_instrument[top_instrument]:.2f})")
+
+    print("\nIncome by instrument:")
+    for instrument, amount in by_instrument.items():
+        print(f"  {instrument}: ${amount:.2f}")
+
+    print(f"\nIncome by week (goal ${WEEKLY_GOAL}):")
+    for week, amount in by_week.items():
+        status = "goal met" if amount >= WEEKLY_GOAL else "below goal"
+        print(f"  Week of {week}: ${amount:.2f} ({status})")
 
 
 # Prints every option in the main menu
@@ -147,10 +219,11 @@ def show_menu():
     print("1. View students")
     print("2. Add or update a student")
     print("3. Book a lesson")
-    print("4. Record a lesson result")
-    print("5. Weekly report with charts")
-    print("6. Run 52-week simulation")
-    print("7. Save and exit")
+    print("4. Record a lesson")
+    print("5. Lesson report")
+    print("6. Charts")
+    print("7. Run 52-week simulation")
+    print("8. Save and exit")
 
 
 # Loads the data, runs the menu until the user exits, then saves both files
@@ -160,9 +233,9 @@ def main():
 
     while True:
         show_menu()
-        choice = input("Choose an option (1-7): ").strip()
+        choice = input("Choose an option (1-8): ").strip()
 
-        if choice == "7":
+        if choice == "8":
             save_students(students)
             save_lessons(lessons)
             print("Data saved. Goodbye!")
@@ -173,10 +246,12 @@ def main():
             add_student(students)
         elif choice == "4":
             record_lesson(students, lessons)
-        elif choice in ["3", "5", "6"]:
+        elif choice == "5":
+            show_report(students, lessons)
+        elif choice in ["3", "6", "7"]:
             print("Coming soon")
         else:
-            print("Invalid choice. Please enter a number from 1 to 7.")
+            print("Invalid choice. Please enter a number from 1 to 8.")
 
 
 main()
