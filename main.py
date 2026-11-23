@@ -1,5 +1,6 @@
 # Grizzly Music Studio - lesson tracker
 
+import matplotlib.pyplot as plt
 import csv
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -212,6 +213,38 @@ def show_report(students, lessons):
         status = "goal met" if amount >= WEEKLY_GOAL else "below goal"
         print(f"  Week of {week}: ${amount:.2f} ({status})")
 
+# Draws two charts and saves them as .png files in the project folder
+def make_charts(students, lessons):
+    if not lessons:
+        print("No lessons recorded yet. Use option 4 to record one.")
+        return
+
+    # Bar chart: which instrument brings in the most money
+    by_instrument = income_by_instrument(students, lessons)
+    plt.figure()
+    plt.bar(list(by_instrument.keys()), list(by_instrument.values()))
+    plt.title("Income by Instrument")
+    plt.xlabel("Instrument")
+    plt.ylabel("Income ($)")
+    plt.tight_layout()
+    plt.savefig(FOLDER / "income_by_instrument.png")
+    plt.close()
+
+    # Line chart: weekly income compared with the weekly goal
+    by_week = income_by_week(lessons)
+    plt.figure()
+    plt.plot(list(by_week.keys()), list(by_week.values()), marker="o", label="Income")
+    plt.axhline(WEEKLY_GOAL, color="red", linestyle="--", label=f"${WEEKLY_GOAL} goal")
+    plt.title("Income by Week")
+    plt.xlabel("Week starting")
+    plt.ylabel("Income ($)")
+    plt.xticks(rotation=45)
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(FOLDER / "income_by_week.png")
+    plt.close()
+
+    print("Saved income_by_instrument.png and income_by_week.png")
 
 # Prints every option in the main menu
 def show_menu():
@@ -248,8 +281,10 @@ def main():
             record_lesson(students, lessons)
         elif choice == "5":
             show_report(students, lessons)
-        elif choice in ["3", "6", "7"]:
-            print("Coming soon")
+        elif choice == "6":
+            make_charts(students, lessons)
+        elif choice in ["3", "7"]:
+            print("Coming soon")            
         else:
             print("Invalid choice. Please enter a number from 1 to 8.")
 
