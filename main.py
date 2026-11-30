@@ -2,7 +2,7 @@
 
 import reports
 import studio
-
+import simulation
 
 # Prints every option in the main menu
 def show_menu():
@@ -41,7 +41,9 @@ def main():
             reports.show_report(students, lessons)
         elif choice == "6":
             reports.make_charts(students, lessons)
-        elif choice in ["3", "7"]:
+        elif choice == "7":
+            simulation.run_simulation()
+        elif choice == "3":
             print("Coming soon")
         else:
             print("Invalid choice. Please enter a number from 1 to 8.")
