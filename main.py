@@ -13,7 +13,7 @@ def show_menu():
     print("4. Record a lesson")
     print("5. Lesson report")
     print("6. Charts")
-    print("7. Run 52-week simulation")
+    print("7. Run booking simulation")
     print("8. Save and exit")
 
 

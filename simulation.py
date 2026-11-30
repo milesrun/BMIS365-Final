@@ -3,6 +3,12 @@
 # "How many lessons should I book each week to reach my $800 goal when some students cancel?"
 
 import random
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+
+# The chart is saved in the same folder as this script
+FOLDER = Path(__file__).parent
 
 # ---------- Settings ----------
 WEEKLY_GOAL = 800                        # weekly income goal in dollars
@@ -52,3 +58,16 @@ def run_simulation():
         print("\nNone of the options reached the goal often enough. Test higher booking levels.")
     else:
         print(f"\nRecommendation: book {recommended} lessons a week.")
+        # Bar chart: how often each booking level reaches the goal
+    plt.figure()
+    plt.bar([str(b) for b in BOOKING_OPTIONS], percents)
+    plt.axhline(GOOD_ENOUGH, color="red", linestyle="--", label=f"{GOOD_ENOUGH}% target")
+    plt.title("Weeks Meeting the $800 Goal")
+    plt.xlabel("Lessons booked per week")
+    plt.ylabel("Weeks meeting goal (%)")
+    plt.ylim(0, 100)
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(FOLDER / "simulation_results.png")
+    plt.close()
+    print("Saved simulation_results.png")
