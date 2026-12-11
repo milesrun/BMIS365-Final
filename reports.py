@@ -5,9 +5,16 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 
+import studio
+
 # Charts are saved in the same folder as this script
 FOLDER = Path(__file__).parent
-WEEKLY_GOAL = 800
+WEEKLY_GOAL = 2000
+
+
+# Leaves out booked lessons, since they have not happened or been paid yet
+def recorded_lessons(lessons):
+    return [lesson for lesson in lessons if lesson["status"] != "booked"]
 
 
 # Returns the Monday of the week a date falls in, as text like "2026-11-16"
@@ -17,9 +24,10 @@ def week_start(date_text):
     return monday.strftime("%Y-%m-%d")
 
 
-# Adds up income for each instrument, using each student's instrument
+# Adds up income for each instrument, using each student's instrument.
+# Every instrument starts at $0 so ones with no lessons yet still show up.
 def income_by_instrument(students, lessons):
-    totals = {}
+    totals = {instrument: 0 for instrument in studio.INSTRUMENTS}
     for lesson in lessons:
         instrument = students.get(lesson["student"], {}).get("instrument", "unknown")
         totals[instrument] = totals.get(instrument, 0) + lesson["paid"]
@@ -37,6 +45,7 @@ def income_by_week(lessons):
 
 # Prints a summary of all lessons: income, cancellations, top instrument, and group totals
 def show_report(students, lessons):
+    lessons = recorded_lessons(lessons)
     if not lessons:
         print("No lessons recorded yet. Use option 4 to record one.")
         return
@@ -77,6 +86,7 @@ def show_report(students, lessons):
 
 # Draws two charts and saves them as .png files in the project folder
 def make_charts(students, lessons):
+    lessons = recorded_lessons(lessons)
     if not lessons:
         print("No lessons recorded yet. Use option 4 to record one.")
         return

@@ -39,12 +39,13 @@ def main():
             studio.record_lesson(students, lessons)
         elif choice == "5":
             reports.show_report(students, lessons)
+            studio.view_bookings(lessons)
         elif choice == "6":
             reports.make_charts(students, lessons)
         elif choice == "7":
             simulation.run_simulation()
         elif choice == "3":
-            print("Coming soon")
+            studio.book_lesson(students, lessons)
         else:
             print("Invalid choice. Please enter a number from 1 to 8.")
 
